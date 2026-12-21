@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>식물정화 토양 개선 플랫폼</title>
+<meta name="claude:search" content="토양 오염 측정값을 입력해 우려기준과 비교하고 정화 식물을 추천받는 식물정화(phytoremediation) 도구입니다. 정화 원리 흐름도, 관리 가이드, 제거 기간 추정과 측정 기록이 있습니다.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#f3f6f1;--card:#fff;--ink:#1d2a22;--sub:#566459;--line:#cfd9cc;--leaf:#2f6b45;--on:#fff;--bad:#a8322a;--warn:#8a6200;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151b17;--card:#1f2822;--ink:#e6eee7;--sub:#a8b6aa;--line:#37453a;--leaf:#8ccf9d;--on:#10200f;--bad:#ff8f85;--warn:#e8bd5a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151b17;--card:#1f2822;--ink:#e6eee7;--sub:#a8b6aa;--line:#37453a;--leaf:#8ccf9d;--on:#10200f;--bad:#ff8f85;--warn:#e8bd5a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans KR',sans-serif}
+main{max-width:860px;margin:auto;padding:20px 16px}h1,h2{font-family:'Gowun Batang',serif;line-height:1.3;margin:.3em 0}
+.soil{height:18px;background:linear-gradient(#5d8a4a 30%,#6b4a31 30% 65%,#a9835a 65%);margin-bottom:16px}
+nav,.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+button{font:inherit;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 14px}
+button[aria-pressed=true],.go{background:var(--leaf);color:var(--on);border-color:var(--leaf)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:.9rem;color:var(--sub)}input,select,textarea{width:100%;font:inherit;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf)}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.bad+.bar i{background:var(--bad)}.warn+.bar i{background:var(--warn)}
+.step{border:2px solid var(--leaf);border-radius:8px;padding:10px 14px;background:var(--card)}
+</style></head><body>
+<div class="soil"></div>
+<main>
+<h1>식물정화 토양 개선 플랫폼</h1>
+<nav id="nav"></nav>
+<section>
+ <div class="grid">
+  <label>부지 이름<input id="site" value="시험 부지 A"></label>
+  <label>토지 용도<select id="zone"><option value="0">1지역 (전·답·주거·학교·공원 등)</option><option value="1">2지역 (임야·창고·하천 등)</option><option value="2">3지역 (공장·주차장·도로 등)</option></select></label>
+  <label>토양 pH<input id="ph" type="number" min="3" max="10" step="0.1" value="6.5"></label>
+  <label>면적(m²)<input id="area" type="number" min="1" value="100"></label>
+ </div>
+ <p>측정한 항목만 입력하세요(mg/kg).</p>
+ <div class="grid" id="vals"></div>
+ <p><label><input type="checkbox" id="pest" style="width:auto"> 농약 오염이 의심됨</label></p>
+ <button class="go" id="run">분석하기</button>
+ <div id="out" aria-live="polite"></div>
+</section>
+<section hidden><div id="rec"></div></section>
+<section hidden><div class="row" id="mb"></div><p id="md"></p><div class="row" id="flow"></div></section>
+<section hidden>
+ <h2>진행 절차</h2>
+ <ol><li>여러 지점·깊이에서 시료를 채취해 공인기관에 분석을 맡깁니다.</li><li>작은 구획에서 생존율과 흡수량을 먼저 확인합니다.</li><li>pH·수분·양분을 관리하고 사람과 가축의 접근을 막습니다.</li><li>오염 식물체는 퇴비·사료·식용으로 쓰지 말고 관련 법에 따라 위탁 처리합니다.</li><li>생육기마다 같은 지점을 다시 측정합니다.</li></ol>
+ <h2>중금속 제거 기간 추정</h2>
+ <div class="grid">
+  <label>물질<select id="metal"></select></label>
+  <label>생물농축계수<input id="bcf" type="number" value="1" min="0.01" step="0.1"></label>
+  <label>연간 수확 건물량(t/ha)<input id="bio" type="number" value="10" min="0.1"></label>
+  <label>정화 깊이(m)<input id="dep" type="number" value="0.2" min="0.05" step="0.05"></label>
+ </div>
+ <p id="est"></p>
+ <h2>측정 기록</h2>
+ <p>이 브라우저에 저장됩니다. 아래 CSV를 복사해 보관하세요.</p>
+ <textarea id="csv" rows="5" readonly></textarea>
+ <p><button id="clear">기록 지우기</button></p>
+</section>
+<p><small>우려기준은 토양환경보전법 시행규칙 별표 3을 참고한 값이므로 최신 법령과 대조하세요. 추천과 추정은 참고용이며 현장 효과를 보장하지 않습니다.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const TPH='석유계총탄화수소(TPH)';
+const L={카드뮴:[4,10,60],납:[200,400,700],비소:[25,50,200],구리:[150,500,2000],아연:[300,600,2000],니켈:[100,200,500],수은:[4,10,20],'6가크롬':[5,15,40],[TPH]:[500,800,2000]};
+const P=[
+['해바라기',['납','카드뮴','아연'],6,7.5,'식물추출','햇빛이 충분한 곳, 개화기에 수확'],
+['갓',['납','카드뮴','구리','6가크롬'],5.5,7.5,'식물추출','반복 재배 가능, 씨 맺기 전 수확'],
+['큰봉의꼬리류',['비소'],6,8,'식물추출','추위에 약함, 외래종 관리'],
+['고산냉이(Noccaea)',['카드뮴','아연','니켈'],5,7,'식물추출','서늘한 기후, 생체량이 작음'],
+['꽃향유류',['구리'],5,7.5,'식물안정화','구리 내성, 지표 피복용'],
+['포플러',['카드뮴','아연',TPH],5.5,8,'식물분해','장기 관리, 낙엽 수거'],
+['버드나무',['카드뮴','아연','수은'],5.5,7.5,'식물안정화','습한 토양, 주기적 벌채'],
+['갈대',['6가크롬','납','구리'],5.5,8.5,'근권여과','침수지·수변, 확산 차단'],
+['톨 페스큐',[TPH,'납'],5.5,7.5,'근권분해','통기·시비로 미생물 활성화'],
+['알팔파',[TPH],6.5,7.5,'근권분해','배수 좋은 토양']];
+const M={
+식물추출:['뿌리가 중금속을 흡수해 줄기·잎에 쌓으면 수확해 제거합니다.',['오염 토양','뿌리 흡수','물관 이동','잎·줄기 축적','수확·처리']],
+식물안정화:['오염물질을 뿌리 주변에 묶어 확산을 줄입니다. 총량은 줄지 않습니다.',['오염 토양','뿌리 분비물','흡착·침전','이동성 감소']],
+식물분해:['흡수한 유기오염물질을 식물 효소로 분해합니다. 중금속에는 해당하지 않습니다.',['유기오염물질','뿌리 흡수','효소 분해','저독성 물질']],
+근권분해:['뿌리 주변 미생물이 늘어 유기오염물질을 분해합니다.',['뿌리 분비물','미생물 증식','오염물질 분해','CO₂·물 등']],
+근권여과:['물속이나 젖은 토양의 오염물질을 뿌리가 흡착합니다.',['오염수','뿌리 표면 흡착','뿌리 축적','식물체 수거']]};
+
+const tabs=['오염 정보 입력','정화 식물 추천','원리 시각화','관리 가이드'],secs=document.querySelectorAll('section');
+function pick(box,i){[...box.children].forEach((b,j)=>b.setAttribute('aria-pressed',i==j))}
+function buttons(box,names,fn){names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{pick(box,i);fn(i)};box.append(b)});pick(box,0)}
+buttons($('nav'),tabs,i=>secs.forEach((s,j)=>s.hidden=i!=j));
+function mech(i){const [d,s]=Object.values(M)[i];$('md').textContent=d;$('flow').innerHTML=s.map(x=>`<span class="step">${x}</span>`).join('<span>▶</span>')}
+buttons($('mb'),Object.keys(M),mech);mech(0);
+$('vals').innerHTML=Object.keys(L).map(n=>`<label>${n}<input type="number" min="0" step="any" data-n="${n}"></label>`).join('');
+
+let data,hist=[];
+try{hist=JSON.parse(localStorage.getItem('phyto'))||[]}catch(e){}
+function csv(){const k=['날짜','부지','pH',...Object.keys(L)];$('csv').value=[k,...hist.map(h=>k.map(x=>h[x]??''))].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')}
+function save(){try{localStorage.setItem('phyto',JSON.stringify(hist))}catch(e){}csv()}
+
+$('run').onclick=()=>{
+ const z=+$('zone').value,ph=parseFloat($('ph').value),area=+$('area').value,pest=$('pest').checked;
+ const rows=[...document.querySelectorAll('[data-n]')].filter(e=>e.value!==''&&+e.value>=0).map(e=>{const n=e.dataset.n,v=+e.value,lim=L[n][z],r=v/lim;return{n,v,lim,r,s:r>1?'초과':r>=.7?'주의':'기준 이내'}});
+ if(isNaN(ph)||!(area>0)||(!rows.length&&!pest)){$('out').innerHTML='<p class="bad">pH, 면적과 측정값 하나 이상을 입력하세요.</p>';return}
+ data={ph,area,rows};
+ $('out').innerHTML=`<h2>${esc($('site').value)} 분석 결과</h2>`+rows.map(x=>`<div class="item"><div class="${x.r>1?'bad':x.r>=.7?'warn':''}">${x.n}: ${x.v} / 기준 ${x.lim} mg/kg (${x.r.toFixed(2)}배, ${x.s})</div><div class="bar"><i style="width:${Math.min(x.r*100,100)}%"></i></div></div>`).join('');
+ const t=Object.fromEntries(rows.filter(x=>x.r>=.7).map(x=>[x.n,x.r]));
+ const rec=P.map(([name,ps,lo,hi,m,care])=>{const hit=ps.filter(p=>p in t),ok=ph>=lo&&ph<=hi;return{name,hit,m,care,lo,hi,ok,sc:hit.reduce((a,p)=>a+Math.min(t[p],3),0)*(ok?1:.5)}}).filter(x=>x.hit.length).sort((a,b)=>b.sc-a.sc);
+ let h='';
+ if(rows.some(x=>x.r>3))h+='<p class="bad">기준의 3배를 넘는 항목이 있습니다. 정밀조사와 다른 정화공법을 먼저 검토하세요.</p>';
+ if(pest)h+='<p class="warn">농약은 성분 분석 후 방법을 정하세요. 연구 후보는 포플러, 호박류이며 수확물은 먹으면 안 됩니다.</p>';
+ h+=rec.map((x,i)=>`<div class="item"><h2>${i+1}. ${x.name}</h2>대상: ${x.hit.join(', ')}<br>원리: ${x.m}, pH ${x.ok?'적합':`조정 필요(${x.lo}~${x.hi})`}<br>관리: ${x.care}</div>`).join('')||'<p>측정 항목 중 추천 대상(주의·초과)이 없습니다.</p>';
+ $('rec').innerHTML=h;
+ $('metal').innerHTML=rows.filter(x=>x.r>1&&x.n!==TPH).map(x=>`<option>${x.n}</option>`).join('');
+ const d=new Date();
+ hist.push({날짜:`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`,부지:$('site').value,pH:ph,...Object.fromEntries(rows.map(x=>[x.n,x.v]))});
+ save();estimate();
+};
+function estimate(){
+ const x=data&&data.rows.find(r=>r.n===$('metal').value),bcf=+$('bcf').value,bio=+$('bio').value,dep=+$('dep').value;
+ if(!x){$('est').textContent='기준을 초과한 중금속을 분석하면 계산됩니다.';return}
+ if(!(bcf>0&&bio>0&&dep>0)){$('est').textContent='가정값은 0보다 커야 합니다.';return}
+ const rate=bcf*bio*1000/(10000*dep*1300);let c=x.v,y=0;
+ while(c>x.lim&&y<200){c*=Math.max(1-rate,0);y++}
+ $('est').textContent=`기준 이하까지 ${c<=x.lim?'약 '+y+'년':'200년 초과'} · 부지의 연간 건조 식물체 ${(bio*data.area/10).toFixed(1)} kg (단순 추정, 용적밀도 1.3 t/m³ 가정)`;
+}
+['metal','bcf','bio','dep'].forEach(i=>$(i).oninput=estimate);
+$('clear').onclick=()=>{hist=[];save()};
+$('rec').textContent='먼저 오염 정보를 입력하고 분석하세요.';
+csv();estimate();
+</script></body></html>
